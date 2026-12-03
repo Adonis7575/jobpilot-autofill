@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JobPilot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=Crimson+Pro:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+  <aside>
+    <div class="brand"><div class="logo">JP</div><div><b>JobPilot</b><span id="who">job search</span></div></div>
+    <nav id="nav">
+      <a data-v="setup">Setup</a>
+      <a data-v="today">Today</a>
+      <a data-v="queue">Queue</a>
+      <a data-v="tracker">Tracker</a>
+      <a data-v="profile">Profile</a>
+      <a data-v="answers">Answers</a>
+      <a data-v="found">Found</a>
+      <a data-v="learned">Learned</a>
+      <a data-v="docs">Documents</a>
+      <a data-v="settings">Settings</a>
+    </nav>
+    <div class="rail-stats" id="railstats"></div>
+    <div class="rail-foot">Fills fields only. You click Submit.</div>
+  </aside>
+  <main id="view"></main>
+  <div id="toast"></div>
+  <script src="data/seed.js"></script>
+  <script src="lib/store.js"></script>
+  <script src="lib/ai.js"></script>
+  <script src="vendor/pdf.min.js"></script>
+  <script src="lib/resume.js"></script>
+  <script src="dashboard.js"></script>
+</body>
+</html>

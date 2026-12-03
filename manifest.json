@@ -1,0 +1,67 @@
+{
+  "manifest_version": 3,
+  "name": "JobPilot",
+  "short_name": "JobPilot",
+  "version": "2.0.0",
+  "description": "Upload your resume once and JobPilot sets itself up around you: job queue, tracker, autofill that learns your answers, optional AI-tailored answers, and Handshake job import. Never submits for you.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "JobPilot",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": [
+    "storage",
+    "unlimitedStorage",
+    "activeTab",
+    "scripting",
+    "tabs"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "commands": {
+    "fill-page": {
+      "suggested_key": {
+        "default": "Alt+Shift+F"
+      },
+      "description": "Fill the application on this page"
+    }
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "dashboard.html",
+        "icons/*"
+      ],
+      "matches": [
+        "file:///*"
+      ]
+    }
+  ],
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAsgt2djpoFWJZWe7AEXTd09vLRC+G75GNGIYk9sIyIa5Kxrl3OpWtI3AmTKMGQFnCOJQubCPr5xwE24EmwtqS+uUGLu03A6eQD92dXhq8QqsBmIy+tsVtg52dmw4pppPiBhnH2MnorD/1TMBF8wx12409F33RN1l22AYj8T82e83Q3SALqhhuyiRUSt9mS4NPorpCntdd+6oZw6b+HsMgYAAF84kVUMCQshAhCitjzUj9pO0JHdwl+dy+9mZV4+r83IGxZzVhaVfXKbAAXogm0apYBs2CPQNBEuvHAzdG01Mg1O+eFMN7bJepKruxb1qLQWsd+ueLMk0unpMiG6q0UwIDAQAB",
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.joinhandshake.com/*"
+      ],
+      "js": [
+        "content/handshake.js"
+      ],
+      "css": [
+        "content/panel.css"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}

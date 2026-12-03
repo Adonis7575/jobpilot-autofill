@@ -1,0 +1,77 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#0c0e12;--card:#151922;--line:#262c38;--ink:#ece9e2;--mute:#9aa3b2;--gold:#5eead4;--green:#22c55e;--red:#ef4444;--blue:#5aa9ff}
+  *{box-sizing:border-box}
+  body{margin:0;width:360px;background:var(--bg);color:var(--ink);font:12.5px/1.45 "IBM Plex Mono",ui-monospace,Consolas,monospace}
+  header{display:flex;align-items:baseline;gap:8px;padding:14px 14px 10px;border-bottom:1px solid var(--line)}
+  h1{font:800 17px Syne,sans-serif;margin:0;letter-spacing:.01em;white-space:nowrap}
+  h1 span{color:var(--gold)}
+  .prog{margin-left:auto;color:var(--mute);font-size:11px}
+  .bar{height:3px;background:#1d222c}.bar i{display:block;height:100%;background:var(--gold);width:0}
+  main{padding:12px 14px}
+  label{display:block;color:var(--mute);font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;margin:0 0 4px}
+  select,input{width:100%;background:#10131a;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px 8px;font:inherit}
+  .job{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;margin:10px 0}
+  .job .e{font:700 14px Syne,sans-serif}
+  .job .r{color:#cfd3da;margin:2px 0 6px}
+  .chips{display:flex;flex-wrap:wrap;gap:4px}
+  .chip{font-size:10.5px;border:1px solid var(--line);border-radius:999px;padding:1px 7px;color:var(--mute)}
+  .chip.t1{color:var(--gold);border-color:#1d5a52}.chip.hot{color:var(--red);border-color:#5a1e1e}
+  .docs{color:var(--mute);font-size:11px;margin-top:6px}
+  .detect{font-size:11px;color:var(--blue);margin-top:6px;cursor:pointer}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+  button{border:0;border-radius:9px;padding:9px 6px;font:600 12px "IBM Plex Mono",monospace;cursor:pointer;background:#222938;color:var(--ink)}
+  button.primary{background:var(--gold);color:#04201c;grid-column:1/-1;padding:11px;font-size:13px}
+  button.ok{background:#1f7a4a;color:#fff}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  #out{margin-top:10px;font-size:11.5px;color:#cfd3da;white-space:pre-line}
+  .sub{display:none;margin-top:8px}
+  .legend{display:flex;gap:10px;font-size:10.5px;color:var(--mute);margin-top:10px}
+  .legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px}
+  .hs{background:#121722;border:1px solid var(--line);border-radius:10px;padding:10px;margin:0 0 4px}
+  .hs .row{margin-top:4px}
+  .hs button{background:#1d2a3e}
+  .hs button.primary{background:var(--gold);color:#04201c}
+  footer{padding:8px 14px 12px;color:var(--mute);font-size:10.5px;border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+  <header><h1>JobPilot <span id="who"></span></h1><div class="prog" id="prog"></div></header>
+  <div class="bar"><i id="barfill"></i></div>
+  <main>
+    <label for="jobsel">Applying to</label>
+    <select id="jobsel"></select>
+    <div class="detect" id="detect" hidden></div>
+    <div class="job" id="jobcard"></div>
+    <div id="setupbox" class="hs" hidden><b>Set up first</b><div style="color:var(--mute);margin:4px 0 8px">Upload your resume once and JobPilot fills in everything it can from it.</div><button class="primary" id="gosetup" style="width:100%">Open setup</button></div>
+    <button id="addtab" hidden style="width:100%;margin:0 0 6px">＋ Add this page to my queue</button>
+    <div id="hsbox" class="hs" hidden>
+      <label>Handshake</label>
+      <div class="row"><button id="hsone">＋ Queue the open job</button><button id="hsall">＋ Save jobs on this page</button></div>
+    </div>
+    <div class="row">
+      <button class="primary" id="fill">Fill this page</button>
+      <button id="open">Open posting</button>
+      <button id="ai">✦ AI-tailor answers</button>
+      <button class="ok" id="done">I submitted it</button>
+      <button id="dash">Dashboard</button>
+    </div>
+    <div class="sub" id="subbox">
+      <label for="conf">Confirmation number (optional)</label>
+      <input id="conf" placeholder="e.g. R2603312-4471">
+      <div class="row"><button class="ok" id="confirm">Log as submitted</button><button id="cancel">Cancel</button></div>
+    </div>
+    <div class="legend"><span><i style="background:#22c55e"></i>filled</span><span><i style="background:#5aa9ff"></i>answers</span><span><i style="background:#f5b31c"></i>check</span><span><i style="background:#ef4444"></i>yours</span></div>
+    <div id="out"></div>
+  </main>
+  <footer>Fills fields only. You create accounts, type passwords, tick consent boxes and click Submit.</footer>
+  <script src="data/seed.js"></script>
+  <script src="lib/store.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

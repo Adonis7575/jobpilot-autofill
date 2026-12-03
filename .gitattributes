@@ -1,0 +1,6 @@
+# Windows scripts are stored with Windows line endings exactly as-is, so the
+# GitHub "Download ZIP" copy runs correctly.
+*.bat -text
+*.ps1 -text
+*.png binary
+*.ico binary
