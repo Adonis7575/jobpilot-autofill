@@ -144,3 +144,5 @@ nav a.todo{color:var(--gold)}nav a.todo::after{content:"•";margin-left:6px;col
 .banner.bad{border-color:#6a2525;background:rgba(239,68,68,.08)}
 .spin{width:28px;height:28px;border-radius:50%;border:3px solid var(--line2);border-top-color:var(--gold);animation:sp 0.9s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
+table.searches{width:100%;border-collapse:collapse}table.searches td{padding:6px 4px;border-bottom:1px solid var(--line)}
+table.searches tr:last-child td{border-bottom:0}

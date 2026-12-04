@@ -78,10 +78,22 @@ On multi-page applications like Workday, click **Fill this page** again on each 
 
 When a form asks something JobPilot doesn't know and you type the answer yourself, it remembers your answer and fills it automatically next time. You can see, edit, turn off or delete everything it has learned on the dashboard's **Learned** tab.
 
+### Finding jobs near you
+
+On the **Find jobs** tab, set **where you want to work**:
+
+- **City:** blank means it uses the city on your resume. Type another one, like `Denver, CO`, if you're moving.
+- **Search radius:** 5, 10, 25, 50, 100 or 250 miles, or anywhere in the U.S.
+- **Remote jobs:** include them, only show remote jobs, or leave them out.
+
+The search buttons open **Indeed** and **LinkedIn** already filtered to your city and radius. The searches are picked from your resume, and you can type your own. **Handshake** opens too, but you set its location filter on Handshake itself.
+
+Every job you save gets a fit score that counts the distance from you. Jobs inside your radius score higher, jobs outside it are flagged with how far away they are, and you can hide them. When you change your city or radius, every saved and queued job is re-scored. You can also change these settings in **Settings**.
+
 ### Keeping track of jobs
 
-- **Any job site:** on a job posting, click the JobPilot icon, then **＋ Add this page to my queue**. You can also paste a link on the **Today** tab.
-- **Handshake (college students):** log in to Handshake, then use the searches on the **Found** tab. They're picked from your resume. On Handshake job pages, a JobPilot bar lets you queue a job in one click, and each job gets a fit score based on your resume.
+- **Any job site:** on a job posting, click the JobPilot icon, then **＋ Add this page to my queue**. You can also paste a link, and optionally a location, on the **Today** tab.
+- **Handshake (college students):** log in to Handshake, then search from the **Find jobs** tab. On Handshake job pages, a JobPilot bar lets you queue a job in one click.
 - **Today** shows what to apply to next, soonest deadline first. **Tracker** keeps your applications, confirmation numbers and follow-up dates, and can export them to a spreadsheet.
 
 ---
@@ -108,4 +120,4 @@ Download the new ZIP and install it the same way. On Windows, run **Install JobP
 
 ---
 
-Resume reading for PDFs uses [PDF.js](https://mozilla.github.io/pdf.js/) by Mozilla, which is included under the Apache 2.0 license (see `vendor/pdfjs-LICENSE.txt`).
+City locations come from [GeoNames](https://www.geonames.org/) (CC BY 4.0) and are looked up on your own computer. Resume reading for PDFs uses [PDF.js](https://mozilla.github.io/pdf.js/) by Mozilla, which is included under the Apache 2.0 license (see `vendor/pdfjs-LICENSE.txt`).

@@ -41,6 +41,7 @@ async function render() {
         ${j.score != null ? `<span class="chip ${j.score >= 75 ? "t1" : ""}">fit ${j.score}</span>` : ""}
         <span class="chip">${esc(H.trackLabel(state, j.track))}</span>
         ${j.mode ? `<span class="chip">${esc(j.mode)}</span>` : ""}
+        ${j.miles != null ? `<span class="chip">${j.miles} mi</span>` : ""}
         <span class="chip ${left !== null && left <= 3 ? "hot" : ""}">${j.closes ? `closes ${H.fmtDate(j.closes)}${left >= 0 ? ` (${left}d)` : " (past)"}` : "no deadline listed"}</span>
         <span class="chip">${esc(H.STATUS[j.t.status] || j.t.status)}</span>
       </div>

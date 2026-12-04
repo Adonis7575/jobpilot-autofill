@@ -1,6 +1,6 @@
 /* JobPilot service worker: holds no state of its own; it answers the page script,
  * calls your AI provider with your key, and hands over the resume files. */
-importScripts("data/seed.js", "lib/store.js", "lib/ai.js");
+importScripts("data/seed.js", "data/us-cities.js", "lib/geo.js", "lib/store.js", "lib/ai.js");
 const SEED = self.JPS_SEED, Store = self.JPS_STORE, H = self.JPS_H, AI = self.JPS_AI;
 
 chrome.runtime.onInstalled.addListener(async (d) => {
@@ -92,7 +92,8 @@ function queueJob(s, f, score) {
     id, n, day: 8, rank: n, tier: sc.score >= 75 ? 1 : sc.score >= 55 ? 2 : 3,
     employerKey: null, employer: f.employer || "Unknown employer", role: f.title, mode: f.mode || f.location || "",
     closes: f.closes || "", track: f.track || H.guessTrack(f, s), url: f.url, handshake: f.hsId ? f.url : "", portal: f.hsId ? "Handshake" : (f.portal || "Employer's site"),
-    applyType: f.applyType || "", hsId: f.hsId || "", pay: f.pay || "", score: sc.score,
+    applyType: f.applyType || "", hsId: f.hsId || "", pay: f.pay || "", score: sc.score, miles: sc.miles, location: f.location || "",
+    desc: String(f.description || "").slice(0, 1500), quals: f.quals || [],
     note: sc.flags.length ? sc.flags.join(" · ") : "", docs: f.applyType === "handshake" ? "Resume (and any documents Handshake asks for)" : "Check the employer's posting",
     added: new Date().toISOString()
   };
@@ -115,7 +116,7 @@ async function hsImport(msg) {
       const f = mergeFound(old, raw);
       f.closes = f.closes || H.parseDeadline(f.deadlineText);
       const sc = H.scoreJob(f, s);
-      Object.assign(f, { score: sc.score, why: sc.why, flags: sc.flags, track: H.guessTrack(f, s), seenAt: new Date().toISOString() });
+      Object.assign(f, { score: sc.score, why: sc.why, flags: sc.flags, miles: sc.miles, track: H.guessTrack(f, s), seenAt: new Date().toISOString() });
       if (!old) { f.firstSeen = f.seenAt; f.status = "new"; out.added++; } else out.updated++;
       if (msg.passive && !old) out.added--, out.viewed = (out.viewed || 0) + 1;
       if (!msg.passive && old && old.viewed) delete f.viewed;             // you saved it on purpose now
@@ -200,7 +201,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
           let r = {};
           await Store.update((s) => {
             const j = msg.job || {};
-            const f = { title: String(j.title || "").trim(), employer: String(j.employer || "").trim(), url: String(j.url || "").trim(), closes: j.closes || "", mode: j.mode || "", location: j.mode || "", description: j.description || "", portal: "Employer's site" };
+            const f = { title: String(j.title || "").trim(), employer: String(j.employer || "").trim(), url: String(j.url || "").trim(), closes: j.closes || "", mode: j.mode || "", location: String(j.location || j.mode || "").trim(), description: j.description || "", portal: "Employer's site" };
             if (!f.title || !f.employer) { r = { error: "Add a job title and an employer." }; return; }
             r = queueJob(s, f);
           });
@@ -232,6 +233,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
           AI.useState(s);
           const trackIds = Object.keys(s.tracks || { main: {} });
           const text = await AI.call(s.settings, `Rate how well this job fits ${H.fullName(s)} for an application this week, using only the FACTS (their resume). Resume versions they have: ${trackIds.map((t) => t + " = " + H.trackLabel(s, t)).join("; ")}.
+Where they want to work: ${(() => { const pr = H.locPrefs(s), home = self.JPS_GEO.label(self.JPS_GEO.home(s)) || "not set"; return pr.remote === "only" ? "remote jobs only" : home + (pr.radius ? " within " + pr.radius + " miles" : ", anywhere") + (pr.remote === "exclude" ? ", no remote jobs" : ", remote is fine"); })()}.
 Reply in exactly this format:
 FIT: <0-10>
 TRACK: <${trackIds.join("|")}>

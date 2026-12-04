@@ -1,4 +1,4 @@
-const SEED = window.JPS_SEED, Store = window.JPS_STORE, H = window.JPS_H, AI = window.JPS_AI, RESUME = window.JPS_RESUME;
+const SEED = window.JPS_SEED, Store = window.JPS_STORE, H = window.JPS_H, AI = window.JPS_AI, RESUME = window.JPS_RESUME, GEO = window.JPS_GEO;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -79,6 +79,7 @@ function jobCard(j) {
           ${j.score != null ? `<span class="chip ${j.score >= 75 ? "t1" : ""}">fit ${j.score}</span>` : ""}
           <span class="chip">${esc(H.trackLabel(S, j.track))}</span>
           ${j.mode ? `<span class="chip">${esc(j.mode)}</span>` : ""}
+          ${j.miles != null ? `<span class="chip">${j.miles} mi away</span>` : ""}
           ${closesChip(j)}
           ${j.hsId ? `<span class="chip">Handshake</span>` : ""}
           ${active ? '<span class="chip t1">active in autofill</span>' : ""}
@@ -129,7 +130,7 @@ function viewToday() {
     ${c.closing.length ? `<div class="banner"><b>DEADLINES</b> · ${c.closing.map((j) => `#${j.n} ${esc(j.employer)} closes ${H.fmtDate(j.closes)}`).join(" · ")}. Do these first.</div>` : ""}
     <div class="dayhead"><h2>Up next</h2><span>${open.length} open</span></div>
     ${open.length ? open.slice(0, 12).map(jobCard).join("") + (open.length > 12 ? `<p class="muted">${open.length - 12} more on the <a data-go="queue">Queue</a> tab.</p>` : "")
-      : `<div class="group"><p style="margin:0 0 6px"><b>Your queue is empty.</b></p><p class="muted" style="margin:0">Find jobs on Handshake from the <a data-go="found">Found</a> tab, or paste any job below.</p></div>`}
+      : `<div class="group"><p style="margin:0 0 6px"><b>Your queue is empty.</b></p><p class="muted" style="margin:0">Search Indeed, LinkedIn or Handshake from the <a data-go="found">Find jobs</a> tab, or paste any job below.</p></div>`}
     ${addJobForm()}
     <div class="banner"><b>HOW EACH ONE GOES (~15 MIN)</b><br>Start → sign in or create the account yourself → click the extension icon → <b>Fill this page</b> (Alt+Shift+F) → fix anything yellow or red → optional <b>✦ AI-tailor answers</b> → read every blue answer → you click Submit → <b>I submitted it</b>. On multi-page forms like Workday, fill again on each page.</div>`;
 }
@@ -140,6 +141,7 @@ function addJobForm() {
       <div class="field"><label for="aj-title">Job title</label><input id="aj-title" placeholder="e.g. Marketing Coordinator"></div>
       <div class="field"><label for="aj-emp">Employer</label><input id="aj-emp" placeholder="e.g. Acme Co."></div>
       <div class="field"><label for="aj-url">Link to the posting or application</label><input id="aj-url" placeholder="https://…"></div>
+      <div class="field"><label for="aj-loc">Location (optional)</label><input id="aj-loc" placeholder="e.g. Denver, CO or Remote"></div>
       <div class="field"><label for="aj-closes">Deadline (optional)</label><input id="aj-closes" type="date"></div>
     </div>
     <div class="row"><button class="gold" data-act="addjob">Add to queue</button><span class="muted" style="font-size:11.5px">On Handshake, the JobPilot bar's <b>＋ Queue this job</b> does this in one click.</span></div></div>`;
@@ -154,7 +156,7 @@ function viewQueue() {
     <div class="row filters">${[["open", "Open"], ["done", "Done"], ["hi", "High fit"], ["all", "All"]].map(([k, l]) => `<button class="small ${qFilter === k ? "on" : ""}" data-qf="${k}">${l}</button>`).join("")}</div>
     ${list.length ? `<div style="overflow-x:auto"><table><thead><tr><th>#</th><th>Employer</th><th>Role</th><th>Resume</th><th>Fit</th><th>Closes</th><th>Status</th><th></th></tr></thead><tbody>
       ${list.map((j) => `<tr><td>${j.n}</td><td>${esc(j.employer)}</td><td>${esc(j.role)}</td><td><span class="chip">${esc(H.trackLabel(S, j.track))}</span></td><td>${j.score ?? "–"}</td><td>${closesChip(j)}</td><td>${statusSelect(j)}</td><td><button class="small" data-act="start" data-id="${j.id}">Start</button></td></tr>`).join("")}
-      </tbody></table></div>` : `<div class="group"><p class="muted" style="margin:0">Nothing here yet. Add jobs from the <a data-go="found">Found</a> tab or the <a data-go="today">Today</a> tab.</p></div>`}`;
+      </tbody></table></div>` : `<div class="group"><p class="muted" style="margin:0">Nothing here yet. Add jobs from the <a data-go="found">Find jobs</a> tab or the <a data-go="today">Today</a> tab.</p></div>`}`;
 }
 
 function viewTracker() {
@@ -241,7 +243,11 @@ let foundFilter = "new";
 function viewFound() {
   const all = Object.values(S.found || {});
   const groups = { new: (f) => f.status === "new" && !f.viewed, viewed: (f) => f.status === "new" && f.viewed, queued: (f) => f.status === "queued", dismissed: (f) => f.status === "dismissed" };
-  const list = all.filter(groups[foundFilter]).sort((a, b) => (b.score || 0) - (a.score || 0));
+  const pref = H.locPrefs(S);
+  const far = (f) => pref.hideFar && H.locFit(f, S).outside;
+  const inGroup = all.filter(groups[foundFilter]);
+  const list = inGroup.filter((f) => !far(f)).sort((a, b) => (b.score || 0) - (a.score || 0));
+  const hidden = inGroup.length - list.length;
   const hasKey = !!S.settings.apiKey;
   const tone = (n) => (n >= 75 ? "ok" : n >= 55 ? "" : "no");
   const card = (f) => `<div class="card found">
@@ -251,7 +257,7 @@ function viewFound() {
         <div class="emp">${esc(f.title)}</div>
         <div class="role">${esc(f.employer)}${f.location ? " · " + esc(f.location) : ""}</div>
         <div class="chips">
-          ${f.pay ? `<span class="chip">${esc(f.pay)}</span>` : ""}${f.type ? `<span class="chip">${esc(f.type)}</span>` : ""}${f.mode ? `<span class="chip">${esc(f.mode)}</span>` : ""}
+          ${f.miles != null ? `<span class="chip">${f.miles} mi away</span>` : ""}${f.pay ? `<span class="chip">${esc(f.pay)}</span>` : ""}${f.type ? `<span class="chip">${esc(f.type)}</span>` : ""}${f.mode ? `<span class="chip">${esc(f.mode)}</span>` : ""}
           ${f.closes ? closesChip({ closes: f.closes, t: { status: "queued" } }) : `<span class="chip">${f.source === "card" ? "open it once for the deadline" : "no deadline listed"}</span>`}
           ${Object.keys(S.tracks || {}).length > 1 ? `<span class="chip">${esc(H.trackLabel(S, f.track))}</span>` : ""}
           ${f.applyType === "handshake" ? '<span class="chip t1">apply on Handshake</span>' : ""}
@@ -269,12 +275,61 @@ function viewFound() {
       </div>
     </div></div>`;
   const n = (k) => all.filter(groups[k]).length;
-  return `<h1>Found <em>·</em> Handshake</h1>
-    <p class="sub">Search Handshake while you're logged in, then click <b>＋ Save page to Found</b> on the JobPilot bar at the bottom left of Handshake. Every job gets a fit score for you, eligibility flags, and a check against the jobs already in your queue.</p>
-    <div class="group"><h3>Search Handshake</h3><div class="row">${((S.searches || []).length ? S.searches : DEFAULT_SEARCHES).map(([label, q]) => `<button class="small" data-act="hssearch" data-q="${esc(q)}">${esc(label)}</button>`).join("")}</div>
-      <p class="muted" style="font-size:11.5px;margin:10px 0 0">${(S.searches || []).length ? "Searches picked from your resume. " : ""}Opens Handshake in a new tab (log in first). JobPilot only reads pages you open yourself; it doesn't browse Handshake on its own, so your account stays within Handshake's rules. Jobs you open on Handshake are remembered under "Viewed".</p></div>
+  const searches = (S.searches || []).length ? S.searches : DEFAULT_SEARCHES;
+  return `<h1>Find jobs</h1>
+    <p class="sub">Set where you want to work, then search. Every job you save gets a fit score that counts the distance from you. On any job page, the JobPilot icon's <b>＋ Add this page to my queue</b> saves it.</p>
+    ${locGroup(true)}
+    <div class="group"><h3>Search</h3>
+      <table class="searches"><tbody>${searches.map(([label, q]) => `<tr><td><b>${esc(label)}</b></td><td class="row" style="gap:6px;justify-content:flex-end">
+        <button class="small" data-act="search" data-site="indeed" data-q="${esc(q)}">Indeed</button>
+        <button class="small" data-act="search" data-site="linkedin" data-q="${esc(q)}">LinkedIn</button>
+        <button class="small" data-act="search" data-site="handshake" data-q="${esc(q)}">Handshake</button></td></tr>`).join("")}</tbody></table>
+      <div class="row" style="margin-top:8px"><input id="customq" placeholder="Search for any job title…" style="flex:1;min-width:180px">
+        <button class="small" data-act="search" data-site="indeed" data-custom>Indeed</button><button class="small" data-act="search" data-site="linkedin" data-custom>LinkedIn</button><button class="small" data-act="search" data-site="handshake" data-custom>Handshake</button></div>
+      <p class="muted" style="font-size:11.5px;margin:10px 0 0">${(S.searches || []).length ? "Searches picked from your resume. " : ""}Indeed and LinkedIn open already filtered to ${esc(searchWhere())}. Handshake (for students, log in first) doesn't take a location from a link, so set its Location filter on Handshake once; jobs you save there with <b>＋ Save page to Found</b> are still scored by distance here. JobPilot only reads pages you open yourself.</p></div>
     <div class="row filters" style="margin:6px 0 10px">${[["new", "Saved"], ["viewed", "Viewed"], ["queued", "In queue"], ["dismissed", "Not for me"]].map(([k, l]) => `<button class="small ${foundFilter === k ? "on" : ""}" data-ff="${k}">${l} (${n(k)})</button>`).join("")}</div>
-    ${list.length ? list.map(card).join("") : `<div class="group"><p class="muted" style="margin:0">${foundFilter === "new" ? "Nothing saved yet. Use a search above, then click ＋ Save page to Found on Handshake." : "Nothing here."}</p></div>`}`;
+    ${hidden ? `<p class="muted" style="font-size:12px">${hidden} job${hidden === 1 ? "" : "s"} outside your radius hidden. <a data-act="showfar">Show them</a></p>` : ""}
+    ${list.length ? list.map(card).join("") : `<div class="group"><p class="muted" style="margin:0">${foundFilter === "new" ? "Nothing saved yet. Handshake jobs you save with ＋ Save page to Found show up here." : "Nothing here."}</p></div>`}`;
+}
+
+// ------------------------------------------------------------------ location and search radius
+const RADII = [[5, "5 miles"], [10, "10 miles"], [25, "25 miles"], [50, "50 miles"], [100, "100 miles"], [250, "250 miles"], [0, "Anywhere in the U.S."]];
+function searchWhere() {
+  const pr = H.locPrefs(S), home = GEO.home(S);
+  if (pr.remote === "only") return "remote jobs";
+  if (!home) return pr.place ? pr.place : "the whole U.S. (set your location above)";
+  return pr.radius ? `within ${pr.radius} miles of ${GEO.label(home)}` : `${GEO.label(home)}, any distance`;
+}
+function locGroup(onFound) {
+  const pr = H.locPrefs(S), home = GEO.home(S), p = S.profile;
+  const fromResume = p.city ? [p.city, p.state_abbr || p.state].filter(Boolean).join(", ") : "";
+  const status = pr.place
+    ? (home ? `<span style="color:#86efac">✓ ${esc(GEO.label(home))}</span>` : `<span style="color:#fbbf24">Couldn't find "${esc(pr.place)}". Use City, ST (for example Denver, CO), or a nearby larger city.</span>`)
+    : home ? `Using the city on your resume: ${esc(GEO.label(home))}.` : `<span style="color:#fbbf24">Add a city so distances can be worked out.</span>`;
+  return `<div class="group" id="locbox"><h3>Where you want to work</h3>
+    <div class="grid2">
+      <div class="field"><label for="loc-place">City</label><input id="loc-place" data-loc="place" value="${esc(pr.place)}" placeholder="${esc(fromResume || "City, ST")}" autocomplete="off">
+        <div class="hint" id="loc-status">${status}</div></div>
+      <div class="field"><label for="loc-radius">Search radius</label><select id="loc-radius" data-loc="radius">${RADII.map(([v, l]) => `<option value="${v}" ${v === pr.radius ? "selected" : ""}>${l}</option>`).join("")}</select></div>
+      <div class="field"><label for="loc-remote">Remote jobs</label><select id="loc-remote" data-loc="remote">
+        ${[["include", "Include remote jobs"], ["only", "Remote jobs only"], ["exclude", "No remote jobs"]].map(([v, l]) => `<option value="${v}" ${v === pr.remote ? "selected" : ""}>${l}</option>`).join("")}</select></div>
+      ${onFound ? `<div class="field"><label>&nbsp;</label><label class="row" style="gap:8px;cursor:pointer;font-weight:400"><input type="checkbox" data-loc="hideFar" ${pr.hideFar ? "checked" : ""} style="width:auto"> Hide saved jobs outside my radius</label></div>` : ""}
+    </div>
+    <p class="muted" style="font-size:11.5px;margin:0">Fit scores go up for jobs inside your radius and down for jobs outside it. Changing this re-scores every saved and queued job.</p></div>`;
+}
+function searchUrl(site, q) {
+  const pr = H.locPrefs(S), home = GEO.home(S), where = home ? GEO.label(home) : "";
+  const anywhere = !pr.radius || !where;
+  if (site === "handshake") return "https://app.joinhandshake.com/job-search?query=" + encodeURIComponent(q);
+  if (site === "indeed") {
+    const r = [5, 10, 15, 25, 35, 50, 100].find((x) => x >= pr.radius) || 100;
+    if (pr.remote === "only") return "https://www.indeed.com/jobs?q=" + encodeURIComponent(q) + "&l=Remote";
+    return "https://www.indeed.com/jobs?q=" + encodeURIComponent(q) + "&l=" + encodeURIComponent(anywhere ? "United States" : where) + (anywhere ? "" : "&radius=" + r);
+  }
+  // LinkedIn
+  const d = [5, 10, 25, 50, 100].find((x) => x >= pr.radius) || 100;
+  if (pr.remote === "only") return "https://www.linkedin.com/jobs/search/?keywords=" + encodeURIComponent(q) + "&location=United%20States&f_WT=2";
+  return "https://www.linkedin.com/jobs/search/?keywords=" + encodeURIComponent(q) + "&location=" + encodeURIComponent(anywhere ? "United States" : where) + (anywhere ? "" : "&distance=" + d) + (pr.remote === "exclude" ? "&f_WT=1%2C3" : "");
 }
 
 function viewLearned() {
@@ -335,6 +390,7 @@ function viewSettings() {
   const st = S.settings, P = AI.PROVIDERS[st.provider] || AI.PROVIDERS.anthropic;
   return `<h1>Settings</h1>
     <p class="sub">An AI key lets setup write your starter answers and cover letter, and tailors answers to each job. Without one, everything else still works.</p>
+    ${locGroup(false)}
     <div class="group"><h3>AI provider</h3>
       <div class="grid2">
         <div class="field"><label>Provider</label><select data-set="provider">${Object.entries(AI.PROVIDERS).map(([k, p]) => `<option value="${k}" ${k === st.provider ? "selected" : ""}>${esc(p.label)}</option>`).join("")}</select></div>
@@ -428,6 +484,7 @@ async function runSetup(file, pasted) {
       catch (e) { aiNote = "Your profile was read, but writing the answers failed (" + e.message + "). Try again from the Answers tab."; }
     }
     if (by !== "ai" || !wrote) applyWriting(RESUME.basicWriting(S));
+    H.rescore(S);
     setStep("save"); await saveNow();
     setupState.result = { by, aiNote, file: fileRec ? fileRec.name : "pasted text" };
     setupState.rerun = false; setupState.paste = false;
@@ -495,6 +552,7 @@ function setupReview() {
       <p style="margin:0"><span class="muted">Handshake searches:</span> ${esc((S.searches || []).map((x) => x[0]).join(" · ")) || "defaults"}</p></div>
     <div class="group"><h3>Answers and cover letter</h3>
       <p style="margin:0">${written} of ${Object.keys(SEED.ANSWERS).length} starter answers written${S.coverLetter ? " · cover letter ready" : ""}. ${written < Object.keys(SEED.ANSWERS).length ? (S.settings.apiKey ? "The rest can be written on the Answers tab." : "Add an AI key in Settings to have the rest written from your resume, or write them yourself.") : ""}</p></div>
+    ${locGroup(false)}
     <div class="group"><h3>Only you can answer these</h3>
       <p class="muted" style="margin:0">Work authorization, sponsorship, relocation, start date, pay and EEO answers are never guessed. Set them once on the <a data-go="profile">Profile</a> tab; until then, forms leave those questions blank and flag them.</p></div>
     <div class="row">${S.setupDone ? `<button class="gold" data-go="today">Go to Today</button>` : `<button class="gold" data-act="setup-done">Looks good, let's go</button>`}
@@ -543,7 +601,7 @@ document.addEventListener("click", async (e) => {
         for (const f of Object.values(S.found || {})) if (f.queuedAs === job.n) { f.status = "new"; delete f.queuedAs; }
         await saveNow(); render(); break;
       case "addjob": {
-        const r = await chrome.runtime.sendMessage({ type: "addJob", job: { title: $("#aj-title").value, employer: $("#aj-emp").value, url: $("#aj-url").value, closes: $("#aj-closes").value } });
+        const r = await chrome.runtime.sendMessage({ type: "addJob", job: { title: $("#aj-title").value, employer: $("#aj-emp").value, url: $("#aj-url").value, location: $("#aj-loc").value, closes: $("#aj-closes").value } });
         if (r && r.error) { toast(r.error); break; }
         S = await Store.load(); render();
         toast(r && r.queued ? `Added as #${r.n}` : r && r.dup ? `Already in your queue as #${r.dup}` : "Couldn't add it");
@@ -599,7 +657,12 @@ document.addEventListener("click", async (e) => {
       }
       case "export": { const copy = JSON.parse(JSON.stringify(S)); copy.settings.apiKey = ""; download(`jobpilot-backup-${today()}.json`, JSON.stringify(copy, null, 2), "application/json"); break; }
       case "import": $("#importpick").click(); break;
-      case "hssearch": window.open("https://app.joinhandshake.com/job-search?query=" + encodeURIComponent(b.dataset.q), "_blank"); break;
+      case "search": {
+        const q = b.hasAttribute("data-custom") ? ($("#customq").value || "").trim() : b.dataset.q;
+        if (!q) { toast("Type a job title first"); $("#customq").focus(); break; }
+        window.open(searchUrl(b.dataset.site, q), "_blank"); break;
+      }
+      case "showfar": S.settings.loc = { ...H.locPrefs(S), hideFar: false }; await saveNow(); render(); break;
       case "hsopen": window.open(S.found[id].url, "_blank"); break;
       case "hsdismiss": S.found[id].status = "dismissed"; await saveNow(); render(); break;
       case "hsrestore": S.found[id].status = "new"; await saveNow(); render(); break;
@@ -647,6 +710,15 @@ document.addEventListener("input", (e) => {
 
 document.addEventListener("change", async (e) => {
   const t = e.target;
+  if (t.dataset.loc) {
+    const k = t.dataset.loc, pr = H.locPrefs(S);
+    pr[k] = k === "radius" ? +t.value : k === "hideFar" ? t.checked : t.value.trim();
+    S.settings.loc = pr;
+    const n = H.rescore(S); await saveNow(); render();
+    if (k !== "hideFar" && n) toast(`Re-scored ${n} job${n === 1 ? "" : "s"} for ${searchWhere()}`);
+    return;
+  }
+  if (["city", "state", "state_abbr"].includes(t.dataset.pf)) { H.rescore(S); saveSoon(); }
   if (t.dataset.tk === "status") { setStatus(t.dataset.id, t.value); await saveNow(); render(); }
   else if (t.dataset.pf !== undefined && t.tagName === "SELECT") { S.profile[t.dataset.pf] = t.value; await saveNow(); render(); }
   else if (t.dataset.lon) { const e = S.learned[t.dataset.lon]; if (e) { e.enabled = t.checked; e.updated = new Date().toISOString(); await saveNow(); render(); } }

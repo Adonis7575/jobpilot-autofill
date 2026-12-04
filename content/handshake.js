@@ -94,7 +94,7 @@
         if (d) { const c = list.find((x) => x.hsId === d.hsId); if (c) Object.assign(c, { ...d, source: "detail" }); else list.push(d); }
         if (!list.length) return status("No job results on this page.");
         const r = await send({ type: "hs.import", jobs: list });
-        status(r.error ? "Reload JobPilot in chrome://extensions" : `Saved ${r.added} new, ${r.updated} updated${r.dupes ? ", " + r.dupes + " already queued" : ""}. See the Found tab.`);
+        status(r.error ? "Reload JobPilot in chrome://extensions" : `Saved ${r.added} new, ${r.updated} updated${r.dupes ? ", " + r.dupes + " already queued" : ""}. See Find jobs in the dashboard.`);
       }
     });
     return bar;
