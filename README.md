@@ -53,7 +53,7 @@ JobPilot opens to **Setup** by itself.
    - ChatGPT key: [platform.openai.com/api-keys](https://platform.openai.com/api-keys)
    - A ChatGPT Plus or Claude Pro subscription is **not** an API key. API use is billed separately by the provider, usually a few cents per application.
 2. **Drop in your resume** as a PDF, Word (.docx) or .txt file, or paste the text.
-3. **Check what it found.** Fix anything wrong on the **Profile** tab.
+3. **Check what it found.** Fix anything wrong on the **Profile** tab. Every field there is editable, including your **work history**: fix a role, add one the resume reader missed, remove one, or move roles up and down. AI-written answers use your edited work history.
 4. **Answer the few questions only you can answer:** work authorization, visa sponsorship, relocation, start date, pay and the optional demographic (EEO) questions. You only do this once. JobPilot never guesses these.
 
 That's it. To set it up from a newer resume later, open **Setup** and click **Upload a different resume**.

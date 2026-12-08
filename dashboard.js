@@ -195,12 +195,42 @@ function viewProfile() {
       ${Object.keys(S.tracks || { main: {} }).map((t) => `<div class="field"><label>${esc(H.trackLabel(S, t))}</label><textarea data-skill="${t}" style="min-height:58px;font:12.5px var(--mono)">${esc((S.skills[t] || []).join(", "))}</textarea></div>`).join("")}
       <div class="field"><label>What you're looking for (job-title words used for fit scores)</label><input data-kw value="${esc((S.keywords || []).join(", "))}" placeholder="e.g. marketing, social media, brand"></div>
     </div>
-    <div class="group"><h3>Work history (from your resume)</h3>
-      ${(S.experience || []).length ? "" : `<p class="muted">Nothing read yet. <a data-go="setup">Upload your resume</a>.</p>`}
-      ${(S.experience || []).map((x) => `<div style="margin-bottom:10px"><b>${esc(x.title)}</b> · ${esc(x.company)} <span class="muted">${esc(x.start)} – ${esc(x.end)}</span><div class="muted" style="font-family:var(--serif);font-size:15px">${esc(x.summary)}</div></div>`).join("")}
-      <p class="muted" style="font-size:11.5px">Workday "My Experience" pages: the resume upload usually parses these in; check them on the page.</p>
+    <div class="group"><h3>Work history</h3>
+      <p class="muted" style="margin-top:0">Read from your resume. Fix, add, remove or reorder roles here, most recent first. AI-written answers use this list.</p>
+      ${(S.experience || []).length ? "" : `<p class="muted">No roles yet. Add them below, or <a data-go="setup">upload your resume</a>.</p>`}
+      ${(S.experience || []).map(expCard).join("")}
+      <button class="small" data-act="exp-add">＋ Add a role</button>
+      <p class="muted" style="font-size:11.5px;margin:10px 0 0">Workday "My Experience" pages: the resume upload usually parses these in; check them on the page.</p>
     </div>`;
 }
+
+function expCard(x, i, all) {
+  const inp = (k, label, ph) => `<div class="field"><label for="exp-${i}-${k}">${label}</label><input id="exp-${i}-${k}" data-exp="${i}" data-k="${k}" value="${esc(x[k] || "")}" placeholder="${ph}"></div>`;
+  return `<div class="expcard">
+    <div class="row" style="justify-content:space-between;margin-bottom:6px"><b>Role ${i + 1}${i === 0 ? ' <span class="muted" style="font-weight:400">· most recent</span>' : ""}</b>
+      <span class="row" style="gap:6px">
+        <button class="small ghost" data-act="exp-up" data-i="${i}" ${i === 0 ? "disabled" : ""} aria-label="Move role ${i + 1} up">↑</button>
+        <button class="small ghost" data-act="exp-down" data-i="${i}" ${i === all.length - 1 ? "disabled" : ""} aria-label="Move role ${i + 1} down">↓</button>
+        <button class="small ghost" data-act="exp-del" data-i="${i}">Remove</button></span></div>
+    <div class="grid2">
+      ${inp("title", "Job title", "e.g. Marketing Intern")}
+      ${inp("company", "Employer", "e.g. Acme Co.")}
+      ${inp("location", "Location", "e.g. Austin, TX")}
+      <div class="grid2" style="gap:8px">${inp("start", "Start", "e.g. May 2024")}${inp("end", "End", "e.g. Present")}</div>
+    </div>
+    <div class="field"><label for="exp-${i}-summary">What you did</label><textarea id="exp-${i}-summary" data-exp="${i}" data-k="summary" style="min-height:58px" placeholder="One or two sentences, with real numbers if you have them">${esc(x.summary || "")}</textarea></div>
+  </div>`;
+}
+
+// "Current or most recent role" on the profile follows role 1 of your work history,
+// unless you've typed something different there yourself.
+function syncCurrent(was) {
+  const top = (S.experience || [])[0] || {}, p = S.profile;
+  was = was || {};
+  if (!p.current_title || p.current_title === was.title) p.current_title = top.title || "";
+  if (!p.current_company || p.current_company === was.company) p.current_company = top.company || "";
+}
+const topRole = () => ({ ...((S.experience || [])[0] || {}) });
 
 const SAMPLE_JOB = { id: "", n: "–", employer: "Example Co.", role: "Example Role", mode: "" };
 function jobOptions(sel) {
@@ -594,6 +624,25 @@ document.addEventListener("click", async (e) => {
         if (job.url || job.handshake) window.open(job.url || job.handshake, "_blank");
         render(); toast(`#${job.n} is now active in the autofill`);
         break;
+      case "exp-add":
+        S.experience = [...(S.experience || []), { title: "", company: "", location: "", start: "", end: "", summary: "" }];
+        await saveNow(); render();
+        { const n = S.experience.length - 1, el = $(`#exp-${n}-title`); if (el) { el.scrollIntoView({ block: "center" }); el.focus(); } }
+        break;
+      case "exp-del": {
+        const i = +b.dataset.i, x = S.experience[i], was = topRole();
+        if ((x.title || x.company) && !confirm(`Remove ${[x.title, x.company].filter(Boolean).join(" at ")} from your work history?`)) break;
+        S.experience.splice(i, 1); syncCurrent(was); await saveNow(); render(); break;
+      }
+      case "exp-up": case "exp-down": {
+        const i = +b.dataset.i, j = act === "exp-up" ? i - 1 : i + 1;
+        if (j < 0 || j >= S.experience.length) break;
+        const was = topRole();
+        [S.experience[i], S.experience[j]] = [S.experience[j], S.experience[i]];
+        syncCurrent(was); await saveNow(); render();
+        const btn = document.querySelector(`[data-act="${act}"][data-i="${j}"]`); if (btn && !btn.disabled) btn.focus();
+        break;
+      }
       case "rmjob":
         if (!confirm(`Remove #${job.n} ${job.employer} from your queue?`)) break;
         delete S.customJobs[id]; delete S.tracker[id];
@@ -695,6 +744,16 @@ document.addEventListener("input", (e) => {
   const t = e.target;
   if (t.dataset.tk && t.tagName === "INPUT") { const id = t.dataset.id; S.tracker[id] = { ...(S.tracker[id] || { status: "queued" }), [t.dataset.tk]: t.value }; saveSoon(); }
   else if (t.dataset.pf !== undefined && t.tagName !== "SELECT") { S.profile[t.dataset.pf] = t.value; t.classList.remove("need"); saveSoon(); }
+  else if (t.dataset.exp !== undefined) {
+    const x = S.experience[+t.dataset.exp]; if (!x) return;
+    const was = topRole();
+    x[t.dataset.k] = t.value;
+    if (+t.dataset.exp === 0 && (t.dataset.k === "title" || t.dataset.k === "company")) {
+      syncCurrent(was);
+      for (const k of ["current_title", "current_company"]) { const el = $("#pf-" + k); if (el && el !== t) el.value = S.profile[k] || ""; }
+    }
+    saveSoon();
+  }
   else if (t.dataset.ans) { S.answers[t.dataset.ans][t.dataset.ver] = t.value; updateCount(t); saveSoon(); }
   else if (t.hasAttribute("data-kw")) { S.keywords = t.value.split(",").map((x) => x.trim().toLowerCase()).filter(Boolean); saveSoon(); }
   else if (t.dataset.skill) { S.skills[t.dataset.skill] = t.value.split(",").map((x) => x.trim()).filter(Boolean); saveSoon(); }
